@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+
+<html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::body},'upcoming')}">
+
+<body>
+
+  <section class="liatrio-section">
+    <div class="liatrio-table-card">
+      <div class="liatrio-card-header">
+        <h2 th:text="#{upcomingVisits}">Upcoming Visits</h2>
+        <p class="liatrio-muted" th:text="#{upcomingVisits.subtitle}">Pet visits scheduled in the coming days.</p>
+        <p class="liatrio-muted">
+          Showing visits for the next <span th:text="${days}">7</span> day(s).
+        </p>
+      </div>
+
+      <div th:if="${#lists.isEmpty(upcomingVisits)}">
+        <p class="liatrio-muted" th:text="#{upcomingVisits.emptyState}">No upcoming visits found.</p>
+      </div>
+
+      <table th:unless="${#lists.isEmpty(upcomingVisits)}" class="table table-striped liatrio-table">
+        <thead>
+          <tr>
+            <th th:text="#{date}">Date</th>
+            <th th:text="#{upcomingVisits.petName}">Pet Name</th>
+            <th th:text="#{upcomingVisits.ownerName}">Owner Name</th>
+            <th th:text="#{description}">Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="visit : ${upcomingVisits}">
+            <td th:text="${visit.date}"></td>
+            <td th:text="${visit.petName}"></td>
+            <td th:text="${visit.ownerFirstName + ' ' + visit.ownerLastName}"></td>
+            <td th:text="${visit.description}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</body>
+
+</html>
