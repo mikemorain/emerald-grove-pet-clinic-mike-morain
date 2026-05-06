@@ -46,6 +46,52 @@ test.describe('Pet Management', () => {
     await page.screenshot({ path: testInfo.outputPath('pet-details-with-visit-history.png'), fullPage: true });
   });
 
+  test('can delete a pet without visits and verify removal from owner details', async ({ page }, testInfo) => {
+    const ownerPage = new OwnerPage(page);
+    const pet = createPet({ type: 'cat' });
+
+    // Step 1: Create a new pet for Betty Davis (no visits)
+    await ownerPage.openFindOwners();
+    await ownerPage.searchByLastName('Davis');
+    await ownerPage.openOwnerDetailsByName('Betty Davis');
+
+    await page.getByRole('link', { name: /Add New Pet/i }).click();
+    await page.locator('input#name').fill(pet.name);
+    await page.locator('input#birthDate').fill(pet.birthDate);
+    await page.locator('select#type').selectOption({ label: pet.type });
+    await page.getByRole('button', { name: /Add Pet/i }).click();
+
+    // Verify pet was added
+    await expect(page.getByRole('heading', { name: /Pets and Visits/i })).toBeVisible();
+    await expect(page.getByText(pet.name, { exact: true })).toBeVisible();
+
+    await page.screenshot({ path: testInfo.outputPath('pet-added.png'), fullPage: true });
+
+    // Step 2: Click Delete Pet link for the newly created pet
+    const petRow = page.locator('tr').filter({
+      has: page.locator('dd', { hasText: pet.name })
+    });
+    await petRow.getByRole('link', { name: /Delete Pet/i }).click();
+
+    // Step 3: Verify confirmation page shows pet name and both action buttons
+    await expect(page.getByRole('heading', { name: /Confirm Pet Deletion/i })).toBeVisible();
+    await expect(page.getByText(pet.name)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Confirm Delete/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Cancel/i })).toBeVisible();
+
+    await page.screenshot({ path: testInfo.outputPath('delete-confirm-page.png'), fullPage: true });
+
+    // Step 4: Confirm deletion
+    await page.getByRole('button', { name: /Confirm Delete/i }).click();
+
+    // Step 5: Verify redirect to owner details and pet is gone
+    await expect(page.getByRole('heading', { name: /Pets and Visits/i })).toBeVisible();
+    await expect(page.getByText(pet.name, { exact: true })).not.toBeVisible();
+    await expect(page.getByText(/Pet has been deleted/i)).toBeVisible();
+
+    await page.screenshot({ path: testInfo.outputPath('pet-deleted.png'), fullPage: true });
+  });
+
   test('validates pet type selection and birth date format', async ({ page }) => {
     const ownerPage = new OwnerPage(page);
 

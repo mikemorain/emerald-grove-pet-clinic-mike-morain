@@ -157,6 +157,23 @@ class PetController {
 		return "redirect:/owners/{ownerId}";
 	}
 
+	@GetMapping("/pets/{petId}/delete/confirm")
+	public String initDeleteConfirmForm() {
+		return "pets/confirmDeletePet";
+	}
+
+	@PostMapping("/pets/{petId}/delete")
+	public String processDeleteForm(Owner owner, Pet pet, RedirectAttributes redirectAttributes) {
+		if (!pet.getVisits().isEmpty()) {
+			redirectAttributes.addFlashAttribute("error", "Cannot delete pet: visit history exists");
+			return "redirect:/owners/{ownerId}";
+		}
+		owner.getPets().remove(pet);
+		this.owners.save(owner);
+		redirectAttributes.addFlashAttribute("message", "Pet has been deleted");
+		return "redirect:/owners/{ownerId}";
+	}
+
 	/**
 	 * Updates the pet details if it exists or adds a new pet to the owner.
 	 * @param owner The owner of the pet
