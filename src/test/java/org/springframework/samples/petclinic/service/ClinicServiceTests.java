@@ -201,6 +201,55 @@ class ClinicServiceTests {
 		assertThat(pet7.getName()).isEqualTo(newName);
 	}
 
+	// --- Tests for multi-field owner search (findByFilters) ---
+
+	@Test
+	void shouldFindOwnersByTelephone() {
+		// George Franklin has telephone 6085551023 in sample data
+		Page<Owner> results = this.owners.findByFilters("", "6085551023", "", pageable);
+		assertThat(results).hasSize(1);
+		assertThat(results.iterator().next().getTelephone()).isEqualTo("6085551023");
+	}
+
+	@Test
+	void shouldFindOwnersByCity() {
+		// George Franklin, Peter McTavish, Maria Escobito, David Schroeder are in Madison
+		Page<Owner> results = this.owners.findByFilters("", "", "Madison", pageable);
+		assertThat(results).hasSizeGreaterThanOrEqualTo(1);
+		results.forEach(o -> assertThat(o.getCity()).startsWith("Madison"));
+	}
+
+	@Test
+	void shouldFindOwnersByLastNameAndCity() {
+		// George Franklin is in Madison
+		Page<Owner> results = this.owners.findByFilters("Franklin", "", "Madison", pageable);
+		assertThat(results).hasSize(1);
+		assertThat(results.iterator().next().getLastName()).isEqualTo("Franklin");
+		assertThat(results.iterator().next().getCity()).isEqualTo("Madison");
+	}
+
+	@Test
+	void shouldReturnAllOwnersWhenAllFiltersEmpty() {
+		Page<Owner> results = this.owners.findByFilters("", "", "", pageable);
+		assertThat(results.getTotalElements()).isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
+	void shouldFindOwnersByTelephoneWithNoMatch() {
+		Page<Owner> results = this.owners.findByFilters("", "0000000000", "", pageable);
+		assertThat(results).isEmpty();
+	}
+
+	@Test
+	void shouldFindOwnersByCityPrefix() {
+		// Both 'Madison' owners and prefix 'Mad' should match
+		Page<Owner> results = this.owners.findByFilters("", "", "Mad", pageable);
+		assertThat(results).hasSizeGreaterThanOrEqualTo(1);
+		results.forEach(o -> assertThat(o.getCity().toLowerCase()).startsWith("mad"));
+	}
+
+	// --- End multi-field owner search tests ---
+
 	@Test
 	void shouldFindVets() {
 		Collection<Vet> vets = this.vets.findAll();

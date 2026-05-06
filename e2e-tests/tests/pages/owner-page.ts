@@ -60,4 +60,18 @@ export class OwnerPage extends BasePage {
   async clickEditOwner(): Promise<void> {
     await this.page.getByRole('link', { name: /Edit Owner/i }).click();
   }
+
+  async searchByTelephone(telephone: string): Promise<void> {
+    await this.page.locator('input#telephone').fill(telephone);
+    await this.page.getByRole('button', { name: /Find Owner/i }).click();
+  }
+
+  async searchByCity(city: string): Promise<void> {
+    await this.page.locator('input#city').fill(city);
+    await this.page.getByRole('button', { name: /Find Owner/i }).click();
+  }
+
+  async fillSearchTelephone(telephone: string): Promise<void> {
+    await this.page.locator('input#telephone').fill(telephone);
+  }
 }
