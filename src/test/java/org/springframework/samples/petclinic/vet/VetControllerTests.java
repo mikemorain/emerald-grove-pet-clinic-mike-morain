@@ -16,6 +16,21 @@
 
 package org.springframework.samples.petclinic.vet;
 
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+import java.util.Collections;
+import java.util.List;
+
 import org.assertj.core.util.Lists;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,15 +46,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.BDDMockito.given;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
 /**
  * Test class for the {@link VetController}
  */
-
 @WebMvcTest(VetController.class)
 @DisabledInNativeImage
 @DisabledInAotMode
@@ -73,20 +82,34 @@ class VetControllerTests {
 
 	@BeforeEach
 	void setup() {
-		given(this.vets.findAll()).willReturn(Lists.newArrayList(james(), helen()));
-		given(this.vets.findAll(any(Pageable.class)))
-			.willReturn(new PageImpl<Vet>(Lists.newArrayList(james(), helen())));
+		Specialty radiology = new Specialty();
+		radiology.setId(1);
+		radiology.setName("radiology");
 
+		// Default: findAll returns both vets
+		given(this.vets.findAll()).willReturn(Lists.newArrayList(james(), helen()));
+		given(this.vets.findAll(any(Pageable.class))).willReturn(new PageImpl<>(Lists.newArrayList(james(), helen())));
+
+		// Filter by "radiology" → only helen
+		given(this.vets.findBySpecialtyName(eq("radiology"), any(Pageable.class)))
+			.willReturn(new PageImpl<>(List.of(helen())));
+
+		// Filter by unknown specialty → empty
+		given(this.vets.findBySpecialtyName(eq("cardiology"), any(Pageable.class)))
+			.willReturn(new PageImpl<>(Collections.emptyList()));
+
+		// Filter by "none" → only james (no specialties)
+		given(this.vets.findWithNoSpecialties(any(Pageable.class))).willReturn(new PageImpl<>(List.of(james())));
 	}
+
+	// ---- Original tests (backward compatibility) ----
 
 	@Test
 	void testShowVetListHtml() throws Exception {
-
 		mockMvc.perform(MockMvcRequestBuilders.get("/vets.html?page=1"))
 			.andExpect(status().isOk())
 			.andExpect(model().attributeExists("listVets"))
 			.andExpect(view().name("vets/vetList"));
-
 	}
 
 	@Test
@@ -95,6 +118,58 @@ class VetControllerTests {
 			.andExpect(status().isOk());
 		actions.andExpect(content().contentType(MediaType.APPLICATION_JSON))
 			.andExpect(jsonPath("$.vetList[0].id").value(1));
+	}
+
+	// ---- New filter tests (Task 2.0) ----
+
+	@Test
+	void testShowVetListNoFilter() throws Exception {
+		// No specialty param → returns all vets, backward compatible
+		mockMvc.perform(get("/vets.html?page=1"))
+			.andExpect(status().isOk())
+			.andExpect(model().attributeExists("listVets"))
+			.andExpect(model().attribute("specialtyFilter", is("all")))
+			.andExpect(view().name("vets/vetList"));
+	}
+
+	@Test
+	void testShowVetListFilterByAll() throws Exception {
+		// specialty=all → returns all vets
+		mockMvc.perform(get("/vets.html").param("specialty", "all").param("page", "1"))
+			.andExpect(status().isOk())
+			.andExpect(model().attribute("specialtyFilter", is("all")))
+			.andExpect(model().attributeExists("listVets"))
+			.andExpect(view().name("vets/vetList"));
+	}
+
+	@Test
+	void testShowVetListFilterBySpecialty() throws Exception {
+		// specialty=radiology → returns only helen (1 vet)
+		mockMvc.perform(get("/vets.html").param("specialty", "radiology").param("page", "1"))
+			.andExpect(status().isOk())
+			.andExpect(model().attribute("specialtyFilter", is("radiology")))
+			.andExpect(model().attribute("listVets", hasSize(1)))
+			.andExpect(view().name("vets/vetList"));
+	}
+
+	@Test
+	void testShowVetListFilterByNone() throws Exception {
+		// specialty=none → returns only james (no specialties, 1 vet)
+		mockMvc.perform(get("/vets.html").param("specialty", "none").param("page", "1"))
+			.andExpect(status().isOk())
+			.andExpect(model().attribute("specialtyFilter", is("none")))
+			.andExpect(model().attribute("listVets", hasSize(1)))
+			.andExpect(view().name("vets/vetList"));
+	}
+
+	@Test
+	void testModelContainsSpecialtyFilterAttributes() throws Exception {
+		// Model must always contain specialtyFilter and allSpecialties
+		mockMvc.perform(get("/vets.html?page=1"))
+			.andExpect(status().isOk())
+			.andExpect(model().attributeExists("specialtyFilter"))
+			.andExpect(model().attributeExists("allSpecialties"))
+			.andExpect(view().name("vets/vetList"));
 	}
 
 }

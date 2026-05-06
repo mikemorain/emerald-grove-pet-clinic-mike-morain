@@ -11,6 +11,23 @@
         <p class="liatrio-muted" th:text="#{vets.subtitle}">A snapshot of the care team and specialties.</p>
       </div>
 
+      <!-- Specialty filter control -->
+      <form method="get" action="/vets.html" class="mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <label for="specialtySelect" class="form-label mb-0 fw-semibold" th:text="#{vets.filter.label}">Filter by specialty:</label>
+          <select id="specialtySelect" name="specialty" class="form-select w-auto">
+            <option value="all" th:selected="${specialtyFilter == 'all'}" th:text="#{vets.filter.all}">All</option>
+            <option value="none" th:selected="${specialtyFilter == 'none'}" th:text="#{vets.filter.none}">None</option>
+            <option th:each="spec : ${allSpecialties}"
+                    th:value="${spec}"
+                    th:text="${spec}"
+                    th:selected="${specialtyFilter == spec}"></option>
+          </select>
+          <button type="submit" class="btn btn-primary btn-sm" th:text="#{vets.filter.apply}">Apply</button>
+          <a th:href="@{/vets.html}" class="btn btn-outline-secondary btn-sm" th:text="#{vets.filter.clear}">Clear</a>
+        </div>
+      </form>
+
       <table id="vets" class="table table-striped liatrio-table">
         <thead>
           <tr>
@@ -19,6 +36,9 @@
           </tr>
         </thead>
         <tbody>
+          <tr th:if="${#lists.isEmpty(listVets)}">
+            <td colspan="2" th:text="#{vets.filter.empty}">No veterinarians found for the selected specialty.</td>
+          </tr>
           <tr th:each="vet : ${listVets}">
             <td th:text="${vet.firstName + ' ' + vet.lastName}"></td>
             <td>
@@ -35,27 +55,27 @@
     <span th:text="#{pages}">Pages:</span>
     <span>[</span>
     <span th:each="i: ${#numbers.sequence(1, totalPages)}">
-      <a th:if="${currentPage != i}" th:href="@{'/vets.html?page=__${i}__'}">[[${i}]]</a>
+      <a th:if="${currentPage != i}" th:href="@{'/vets.html?page=__${i}__&specialty=__${specialtyFilter}__'}">[[${i}]]</a>
       <span th:unless="${currentPage != i}">[[${i}]]</span>
     </span>
     <span>]&nbsp;</span>
     <span>
-      <a th:if="${currentPage > 1}" th:href="@{'/vets.html?page=1'}" th:title="#{first}"
+      <a th:if="${currentPage > 1}" th:href="@{'/vets.html?page=1&specialty=__${specialtyFilter}__'}" th:title="#{first}"
         class="fa fa-fast-backward"></a>
       <span th:unless="${currentPage > 1}" th:title="#{first}" class="fa fa-fast-backward"></span>
     </span>
     <span>
-      <a th:if="${currentPage > 1}" th:href="@{'/vets.html?page=__${currentPage - 1}__'}" th:title="#{previous}"
+      <a th:if="${currentPage > 1}" th:href="@{'/vets.html?page=__${currentPage - 1}__&specialty=__${specialtyFilter}__'}" th:title="#{previous}"
         class="fa fa-step-backward"></a>
       <span th:unless="${currentPage > 1}" th:title="#{previous}" class="fa fa-step-backward"></span>
     </span>
     <span>
-      <a th:if="${currentPage < totalPages}" th:href="@{'/vets.html?page=__${currentPage + 1}__'}" th:title="#{next}"
+      <a th:if="${currentPage < totalPages}" th:href="@{'/vets.html?page=__${currentPage + 1}__&specialty=__${specialtyFilter}__'}" th:title="#{next}"
         class="fa fa-step-forward"></a>
       <span th:unless="${currentPage < totalPages}" th:title="#{next}" class="fa fa-step-forward"></span>
     </span>
     <span>
-      <a th:if="${currentPage < totalPages}" th:href="@{'/vets.html?page=__${totalPages}__'}" th:title="#{last}"
+      <a th:if="${currentPage < totalPages}" th:href="@{'/vets.html?page=__${totalPages}__&specialty=__${specialtyFilter}__'}" th:title="#{last}"
         class="fa fa-fast-forward"></a>
       <span th:unless="${currentPage < totalPages}" th:title="#{last}" class="fa fa-fast-forward"></span>
     </span>
