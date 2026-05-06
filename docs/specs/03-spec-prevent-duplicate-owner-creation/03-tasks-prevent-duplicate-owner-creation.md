@@ -34,7 +34,7 @@
 - [x] 1.2 Add test method `testProcessCreationFormDuplicateOwner` that stubs `findByFirstNameAndLastNameAndTelephone` to return `Optional.of(george())`, performs a POST to `/owners/new` with matching data, and asserts: HTTP 200, view name `owners/createOrUpdateOwnerForm`, and a global model error on `owner`.
 - [x] 1.3 Verify the test fails (compilation error or assertion failure) because the repository method and controller guard do not exist yet. Confirm RED phase.
 
-### [ ] 2.0 Extend OwnerRepository with derived query method (GREEN phase — data layer)
+### [x] 2.0 Extend OwnerRepository with derived query method (GREEN phase — data layer)
 
 #### 2.0 Proof Artifact(s)
 
@@ -42,8 +42,8 @@
 
 #### 2.0 Tasks
 
-- [ ] 2.1 Add `Optional<Owner> findByFirstNameAndLastNameAndTelephone(String firstName, String lastName, String telephone);` to `OwnerRepository.java` with a Javadoc comment explaining its purpose.
-- [ ] 2.2 Run `./mvnw test -Dtest=OwnerControllerTests` and confirm the new duplicate test still fails on the assertion (not compilation) — the stub compiles but the controller has not yet implemented the guard.
+- [x] 2.1 Add `Optional<Owner> findByFirstNameAndLastNameAndTelephone(String firstName, String lastName, String telephone);` to `OwnerRepository.java` with a Javadoc comment explaining its purpose.
+- [x] 2.2 Run `./mvnw test -Dtest=OwnerControllerTests` and confirm the new duplicate test still fails on the assertion (not compilation) — the stub compiles but the controller has not yet implemented the guard.
 
 ### [ ] 3.0 Implement duplicate guard in OwnerController (GREEN phase — controller layer)
 
