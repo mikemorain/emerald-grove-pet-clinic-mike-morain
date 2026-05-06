@@ -16,6 +16,11 @@
 
 package org.springframework.samples.petclinic.owner;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledInNativeImage;
@@ -23,16 +28,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.aot.DisabledInAotMode;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
@@ -165,6 +168,90 @@ class OwnerControllerTests {
 			.andExpect(model().attributeHasFieldErrorCode("owner", "lastName", "notFound"))
 			.andExpect(view().name("owners/findOwners"));
 
+	}
+
+	@Test
+	void testProcessFindFormWithFilterExposesPaginationLastName() throws Exception {
+		// Arrange: two owners so list view is rendered (not a redirect)
+		Page<Owner> twoOwners = new PageImpl<>(List.of(george(), new Owner()));
+		when(this.owners.findByLastNameStartingWith(eq("Franklin"), any(Pageable.class))).thenReturn(twoOwners);
+
+		// Act & Assert: lastName model attribute should equal the search term
+		mockMvc.perform(get("/owners?page=1").param("lastName", "Franklin"))
+			.andExpect(status().isOk())
+			.andExpect(view().name("owners/ownersList"))
+			.andExpect(model().attribute("lastName", "Franklin"));
+	}
+
+	@Test
+	void testProcessFindFormSuccessExposesEmptyLastName() throws Exception {
+		// Arrange: two owners, no lastName param (all-owners case)
+		Page<Owner> twoOwners = new PageImpl<>(List.of(george(), new Owner()));
+		when(this.owners.findByLastNameStartingWith(anyString(), any(Pageable.class))).thenReturn(twoOwners);
+
+		// Act & Assert: lastName model attribute should be empty string
+		mockMvc.perform(get("/owners?page=1"))
+			.andExpect(status().isOk())
+			.andExpect(view().name("owners/ownersList"))
+			.andExpect(model().attribute("lastName", ""));
+	}
+
+	@Test
+	void testPaginationLinksIncludeLastNameFilter() throws Exception {
+		// Arrange: 6 owners so totalPages > 1 with page size 5
+		List<Owner> sixOwners = new ArrayList<>();
+		for (int i = 0; i < 6; i++) {
+			Owner o = new Owner();
+			o.setId(i + 10);
+			o.setFirstName("First" + i);
+			o.setLastName("Franklin");
+			o.setAddress("Addr " + i);
+			o.setCity("City");
+			o.setTelephone("6085551000");
+			sixOwners.add(o);
+		}
+		PageImpl<Owner> pagedOwners = new PageImpl<>(sixOwners.subList(0, 5), PageRequest.of(0, 5), 6);
+		when(this.owners.findByLastNameStartingWith(eq("Franklin"), any(Pageable.class))).thenReturn(pagedOwners);
+
+		// Act: get page 1 with lastName=Franklin
+		String html = mockMvc.perform(get("/owners?page=1").param("lastName", "Franklin"))
+			.andExpect(status().isOk())
+			.andExpect(view().name("owners/ownersList"))
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+
+		// Assert: pagination link to page 2 includes lastName=Franklin
+		assertThat(html).contains("page=2").contains("lastName=Franklin");
+	}
+
+	@Test
+	void testPaginationLinksWithEmptyLastNameHaveValidUrls() throws Exception {
+		// Arrange: 6 owners, no lastName filter (all-owners case)
+		List<Owner> sixOwners = new ArrayList<>();
+		for (int i = 0; i < 6; i++) {
+			Owner o = new Owner();
+			o.setId(i + 20);
+			o.setFirstName("First" + i);
+			o.setLastName("Last" + i);
+			o.setAddress("Addr " + i);
+			o.setCity("City");
+			o.setTelephone("6085551000");
+			sixOwners.add(o);
+		}
+		PageImpl<Owner> pagedOwners = new PageImpl<>(sixOwners.subList(0, 5), PageRequest.of(0, 5), 6);
+		when(this.owners.findByLastNameStartingWith(anyString(), any(Pageable.class))).thenReturn(pagedOwners);
+
+		// Act: get page 1 with no lastName param
+		String html = mockMvc.perform(get("/owners?page=1"))
+			.andExpect(status().isOk())
+			.andExpect(view().name("owners/ownersList"))
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+
+		// Assert: pagination link to page 2 is present and no malformed URL fragments
+		assertThat(html).contains("page=2").doesNotContain("&&").doesNotContain("?&");
 	}
 
 	@Test
