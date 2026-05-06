@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+
+<html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::body},'owners')}">
+
+<body>
+
+  <h2 th:text="#{confirmDeletePet}">Confirm Pet Deletion</h2>
+
+  <p th:text="#{confirmDeletePetQuestion}">Are you sure you want to delete the following pet?</p>
+
+  <table class="table table-striped liatrio-table">
+    <tr>
+      <th th:text="#{name}">Name</th>
+      <td th:text="${pet.name}"></td>
+    </tr>
+    <tr>
+      <th th:text="#{type}">Type</th>
+      <td th:text="${pet.type}"></td>
+    </tr>
+    <tr>
+      <th th:text="#{birthDate}">Birth Date</th>
+      <td th:text="${#temporals.format(pet.birthDate, 'yyyy-MM-dd')}"></td>
+    </tr>
+    <tr>
+      <th th:text="#{owner}">Owner</th>
+      <td th:text="${owner.firstName + ' ' + owner.lastName}"></td>
+    </tr>
+  </table>
+
+  <form th:action="@{__${owner.id}__/pets/__${pet.id}__/delete}" method="post">
+    <button type="submit" class="btn btn-danger" th:text="#{confirmDelete}">Confirm Delete</button>
+    <a th:href="@{/owners/__${owner.id}__}" class="btn btn-default" th:text="#{cancel}">Cancel</a>
+  </form>
+
+</body>
+
+</html>

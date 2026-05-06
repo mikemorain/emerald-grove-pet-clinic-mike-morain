@@ -16,6 +16,10 @@
 
 package org.springframework.samples.petclinic.owner;
 
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -28,13 +32,13 @@ import org.springframework.test.context.aot.DisabledInAotMode;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -54,6 +58,8 @@ class PetControllerTests {
 	private static final int TEST_OWNER_ID = 1;
 
 	private static final int TEST_PET_ID = 1;
+
+	private static final int TEST_PET_WITH_VISITS_ID = 2;
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -77,9 +83,13 @@ class PetControllerTests {
 		owner.addPet(pet);
 		owner.addPet(dog);
 		pet.setId(TEST_PET_ID);
-		dog.setId(TEST_PET_ID + 1);
+		dog.setId(TEST_PET_WITH_VISITS_ID);
 		pet.setName("petty");
 		dog.setName("doggy");
+		// Give dog a visit so it can be used to test blocked deletion
+		Visit visit = new Visit();
+		visit.setDescription("Annual checkup");
+		dog.addVisit(visit);
 		given(this.owners.findById(TEST_OWNER_ID)).willReturn(Optional.of(owner));
 	}
 
@@ -177,6 +187,35 @@ class PetControllerTests {
 				.param("birthDate", "2015-02-12"))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(view().name("redirect:/owners/{ownerId}"));
+	}
+
+	@Test
+	void testInitDeleteConfirmForm() throws Exception {
+		mockMvc.perform(get("/owners/{ownerId}/pets/{petId}/delete/confirm", TEST_OWNER_ID, TEST_PET_ID))
+			.andExpect(status().isOk())
+			.andExpect(view().name("pets/confirmDeletePet"))
+			.andExpect(model().attributeExists("pet"))
+			.andExpect(model().attributeExists("owner"));
+	}
+
+	@Test
+	void testProcessDeleteFormSuccess() throws Exception {
+		// Pet with TEST_PET_ID has no visits - deletion should succeed
+		mockMvc.perform(post("/owners/{ownerId}/pets/{petId}/delete", TEST_OWNER_ID, TEST_PET_ID))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(view().name("redirect:/owners/{ownerId}"))
+			.andExpect(flash().attributeExists("message"));
+		verify(this.owners).save(any(Owner.class));
+	}
+
+	@Test
+	void testProcessDeleteFormBlockedByVisits() throws Exception {
+		// Pet with TEST_PET_WITH_VISITS_ID has one visit - deletion should be blocked
+		mockMvc.perform(post("/owners/{ownerId}/pets/{petId}/delete", TEST_OWNER_ID, TEST_PET_WITH_VISITS_ID))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(view().name("redirect:/owners/{ownerId}"))
+			.andExpect(flash().attributeExists("error"));
+		verify(this.owners, never()).save(any(Owner.class));
 	}
 
 	@Nested
