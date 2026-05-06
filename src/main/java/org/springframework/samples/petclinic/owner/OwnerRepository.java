@@ -20,6 +20,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 /**
  * Repository class for <code>Owner</code> domain objects. All method names are compliant
@@ -43,6 +44,19 @@ public interface OwnerRepository extends JpaRepository<Owner, Integer> {
 	 * found)
 	 */
 	Page<Owner> findByLastNameStartingWith(String lastName, Pageable pageable);
+
+	/**
+	 * Retrieve {@link Owner}s from the data store by multiple optional filters.
+	 * @param lastName last name prefix filter (empty string matches all)
+	 * @param telephone exact telephone filter (empty string matches all)
+	 * @param city city prefix filter (empty string matches all)
+	 * @param pageable pagination information
+	 * @return a {@link Page} of matching {@link Owner}s (or an empty Page if none found)
+	 */
+	@Query("SELECT o FROM Owner o WHERE (:lastName = '' OR LOWER(o.lastName) LIKE LOWER(CONCAT(:lastName, '%')))"
+			+ " AND (:telephone = '' OR o.telephone = :telephone)"
+			+ " AND (:city = '' OR LOWER(o.city) LIKE LOWER(CONCAT(:city, '%')))")
+	Page<Owner> findByFilters(String lastName, String telephone, String city, Pageable pageable);
 
 	/**
 	 * Retrieve an {@link Owner} from the data store by id.
