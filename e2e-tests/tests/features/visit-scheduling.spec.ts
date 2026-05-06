@@ -2,6 +2,13 @@ import { test, expect } from '@fixtures/base-test';
 
 import { VisitPage } from '@pages/visit-page';
 
+/** Returns a date string in YYYY-MM-DD format offset by `offsetDays` from today. */
+function dateOffset(offsetDays: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return d.toISOString().slice(0, 10);
+}
+
 test.describe('Visit Scheduling', () => {
   test('can schedule a visit for an existing pet', async ({ page }, testInfo) => {
     const visitPage = new VisitPage(page);
@@ -27,7 +34,8 @@ test.describe('Visit Scheduling', () => {
 
     await expect(visitPage.heading()).toBeVisible();
 
-    const visitDate = '2024-02-02';
+    // Use tomorrow's date so this test continues to pass after the past-date validator is active.
+    const visitDate = dateOffset(1);
     const description = `E2E visit ${Date.now()}`;
     await visitPage.fillVisitDate(visitDate);
     await visitPage.fillDescription(description);
@@ -54,9 +62,31 @@ test.describe('Visit Scheduling', () => {
 
     await page.getByRole('link', { name: /Add Visit/i }).first().click();
 
-    await visitPage.fillVisitDate('2024-03-03');
+    await visitPage.fillVisitDate(dateOffset(1));
     await visitPage.submit();
 
     await expect(page.getByText(/must not be blank/i)).toBeVisible();
+  });
+
+  test('past date is rejected with a validation error', async ({ page }, testInfo) => {
+    const visitPage = new VisitPage(page);
+    await page.goto('/owners/1');
+    await expect(page.getByRole('heading', { name: /Owner Information/i })).toBeVisible();
+
+    await page.getByRole('link', { name: /Add Visit/i }).first().click();
+    await expect(visitPage.heading()).toBeVisible();
+
+    const pastDate = dateOffset(-1);
+    await visitPage.fillVisitDate(pastDate);
+    await visitPage.fillDescription('Past visit attempt');
+    await visitPage.submit();
+
+    // The form should remain visible (no redirect to owner details).
+    await expect(visitPage.heading()).toBeVisible();
+
+    // The validation error message should be visible.
+    await expect(page.getByText(/must be today or in the future/i)).toBeVisible();
+
+    await page.screenshot({ path: testInfo.outputPath('visit-past-date-error.png'), fullPage: true });
   });
 });

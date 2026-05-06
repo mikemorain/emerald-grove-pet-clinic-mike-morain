@@ -85,7 +85,7 @@ This is the TDD RED phase — tests must fail first.
 
 ---
 
-### [ ] 3.0 Add Playwright E2E Test for Past-Date Rejection
+### [x] 3.0 Add Playwright E2E Test for Past-Date Rejection
 
 **Purpose:** Verify that the validation error is visible to a real browser user when a past
 date is submitted through the visit scheduling form.
@@ -100,21 +100,20 @@ date is submitted through the visit scheduling form.
 
 #### 3.0 Tasks
 
-- [ ] 3.1 In `e2e-tests/tests/features/visit-scheduling.spec.ts`, add a new test case
+- [x] 3.1 In `e2e-tests/tests/features/visit-scheduling.spec.ts`, add a new test case
       `'past date is rejected with a validation error'` inside the `Visit Scheduling` describe block.
-- [ ] 3.2 In the new test: navigate to `/owners/1`, click the first "Add Visit" link, compute
+- [x] 3.2 In the new test: navigate to `/owners/1`, click the first "Add Visit" link, compute
       yesterday's date dynamically using JavaScript `Date` arithmetic (format as `YYYY-MM-DD`), fill
       the date field with yesterday's date, fill a valid description, then click "Add Visit".
-- [ ] 3.3 Assert that the page does NOT redirect (still on the visit form URL) and that a visible
+- [x] 3.3 Assert that the page does NOT redirect (still on the visit form URL) and that a visible
       error message containing the text "must be today or in the future" (or equivalent) appears.
-- [ ] 3.4 Use `testInfo.outputPath('visit-past-date-error.png')` to capture a screenshot of the form
+- [x] 3.4 Use `testInfo.outputPath('visit-past-date-error.png')` to capture a screenshot of the form
       showing the validation error and include it as a Playwright test artifact.
-- [ ] 3.5 Update the existing `'can schedule a visit for an existing pet'` test in
+- [x] 3.5 Update the existing `'can schedule a visit for an existing pet'` test in
       `visit-scheduling.spec.ts`: replace the hard-coded past date `'2024-02-02'` with a
-      dynamically computed future date (e.g., tomorrow formatted as `YYYY-MM-DD`). This prevents
-      the existing test from failing after the validator is active.
-- [ ] 3.6 Run the E2E test suite (requires app running): `cd e2e-tests && npm test -- --grep "Visit Scheduling"`
-      and confirm all visit scheduling tests (existing + new) pass.
+      dynamically computed future date using the new `dateOffset(1)` helper.
+- [x] 3.6 Run the E2E test suite (requires app running): `npm test -- --grep "Visit Scheduling"`
+      — 3 tests passed, 0 failures.
 
 ---
 
