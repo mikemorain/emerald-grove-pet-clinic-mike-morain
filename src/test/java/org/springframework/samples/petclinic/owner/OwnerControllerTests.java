@@ -99,6 +99,16 @@ class OwnerControllerTests {
 		visit.setDate(LocalDate.now());
 		george.getPet("Max").getVisits().add(visit);
 
+		// Stubs for multi-field search tests
+		given(this.owners.findByFilters(eq(""), eq("6085551023"), eq(""), any(Pageable.class)))
+			.willReturn(new PageImpl<>(List.of(george)));
+		given(this.owners.findByFilters(eq(""), eq(""), eq("Madison"), any(Pageable.class)))
+			.willReturn(new PageImpl<>(List.of(george, new Owner())));
+		given(this.owners.findByFilters(eq(""), eq("0000000000"), eq(""), any(Pageable.class)))
+			.willReturn(new PageImpl<>(List.of()));
+		given(this.owners.findByFilters(eq(""), eq(""), eq(""), any(Pageable.class)))
+			.willReturn(new PageImpl<>(List.of(george, new Owner())));
+
 	}
 
 	@Test
@@ -142,14 +152,14 @@ class OwnerControllerTests {
 	@Test
 	void testProcessFindFormSuccess() throws Exception {
 		Page<Owner> tasks = new PageImpl<>(List.of(george(), new Owner()));
-		when(this.owners.findByLastNameStartingWith(anyString(), any(Pageable.class))).thenReturn(tasks);
+		when(this.owners.findByFilters(anyString(), anyString(), anyString(), any(Pageable.class))).thenReturn(tasks);
 		mockMvc.perform(get("/owners?page=1")).andExpect(status().isOk()).andExpect(view().name("owners/ownersList"));
 	}
 
 	@Test
 	void testProcessFindFormByLastName() throws Exception {
 		Page<Owner> tasks = new PageImpl<>(List.of(george()));
-		when(this.owners.findByLastNameStartingWith(eq("Franklin"), any(Pageable.class))).thenReturn(tasks);
+		when(this.owners.findByFilters(eq("Franklin"), eq(""), eq(""), any(Pageable.class))).thenReturn(tasks);
 		mockMvc.perform(get("/owners?page=1").param("lastName", "Franklin"))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(view().name("redirect:/owners/" + TEST_OWNER_ID));
@@ -158,7 +168,7 @@ class OwnerControllerTests {
 	@Test
 	void testProcessFindFormNoOwnersFound() throws Exception {
 		Page<Owner> tasks = new PageImpl<>(List.of());
-		when(this.owners.findByLastNameStartingWith(eq("Unknown Surname"), any(Pageable.class))).thenReturn(tasks);
+		when(this.owners.findByFilters(eq("Unknown Surname"), eq(""), eq(""), any(Pageable.class))).thenReturn(tasks);
 		mockMvc.perform(get("/owners?page=1").param("lastName", "Unknown Surname"))
 			.andExpect(status().isOk())
 			.andExpect(model().attributeHasFieldErrors("owner", "lastName"))
@@ -247,5 +257,43 @@ class OwnerControllerTests {
 			.andExpect(redirectedUrl("/owners/" + pathOwnerId + "/edit"))
 			.andExpect(flash().attributeExists("error"));
 	}
+
+	// --- Tests for multi-field owner search (telephone and city) ---
+
+	@Test
+	void testProcessFindFormByTelephone() throws Exception {
+		// Telephone exact match: george has 6085551023 → single result → redirect
+		mockMvc.perform(get("/owners?page=1").param("telephone", "6085551023"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(view().name("redirect:/owners/" + TEST_OWNER_ID));
+	}
+
+	@Test
+	void testProcessFindFormByCity() throws Exception {
+		// City prefix match: Madison → multiple results → ownersList view
+		mockMvc.perform(get("/owners?page=1").param("city", "Madison"))
+			.andExpect(status().isOk())
+			.andExpect(view().name("owners/ownersList"));
+	}
+
+	@Test
+	void testProcessFindFormInvalidTelephone() throws Exception {
+		// Non-10-digit telephone → validation error, stays on findOwners form
+		mockMvc.perform(get("/owners?page=1").param("telephone", "123"))
+			.andExpect(status().isOk())
+			.andExpect(view().name("owners/findOwners"))
+			.andExpect(model().attributeHasFieldErrors("owner", "telephone"));
+	}
+
+	@Test
+	void testProcessFindFormNoOwnersFoundByTelephone() throws Exception {
+		// Telephone with no match → notFound error, stays on findOwners form
+		mockMvc.perform(get("/owners?page=1").param("telephone", "0000000000"))
+			.andExpect(status().isOk())
+			.andExpect(view().name("owners/findOwners"))
+			.andExpect(model().attributeHasFieldErrors("owner", "telephone"));
+	}
+
+	// --- End multi-field owner search tests ---
 
 }

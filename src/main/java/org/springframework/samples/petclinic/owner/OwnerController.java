@@ -97,14 +97,36 @@ class OwnerController {
 		// allow parameterless GET request for /owners to return all records
 		String lastName = owner.getLastName();
 		if (lastName == null) {
-			lastName = ""; // empty string signifies broadest possible search
+			lastName = "";
+		}
+		String telephone = owner.getTelephone();
+		if (telephone == null) {
+			telephone = "";
+		}
+		String city = owner.getCity();
+		if (city == null) {
+			city = "";
 		}
 
-		// find owners by last name
-		Page<Owner> ownersResults = findPaginatedForOwnersLastName(page, lastName);
+		// Validate telephone search input: must be blank or exactly 10 digits
+		if (!isValidSearchTelephone(telephone)) {
+			result.rejectValue("telephone", "invalid", "Telephone must be a 10-digit number");
+			return "owners/findOwners";
+		}
+
+		// find owners by multi-field filters
+		Page<Owner> ownersResults = findPaginatedForOwners(page, lastName, telephone, city);
 		if (ownersResults.isEmpty()) {
-			// no owners found
-			result.rejectValue("lastName", "notFound", "not found");
+			// no owners found - report error on the most-specific non-empty field
+			if (!telephone.isEmpty()) {
+				result.rejectValue("telephone", "notFound", "not found");
+			}
+			else if (!city.isEmpty()) {
+				result.rejectValue("city", "notFound", "not found");
+			}
+			else {
+				result.rejectValue("lastName", "notFound", "not found");
+			}
 			return "owners/findOwners";
 		}
 
@@ -118,6 +140,10 @@ class OwnerController {
 		return addPaginationModel(page, model, ownersResults);
 	}
 
+	private boolean isValidSearchTelephone(String telephone) {
+		return telephone.isBlank() || telephone.matches("\\d{10}");
+	}
+
 	private String addPaginationModel(int page, Model model, Page<Owner> paginated) {
 		List<Owner> listOwners = paginated.getContent();
 		model.addAttribute("currentPage", page);
@@ -127,10 +153,10 @@ class OwnerController {
 		return "owners/ownersList";
 	}
 
-	private Page<Owner> findPaginatedForOwnersLastName(int page, String lastname) {
+	private Page<Owner> findPaginatedForOwners(int page, String lastName, String telephone, String city) {
 		int pageSize = 5;
 		Pageable pageable = PageRequest.of(page - 1, pageSize);
-		return owners.findByLastNameStartingWith(lastname, pageable);
+		return owners.findByFilters(lastName, telephone, city, pageable);
 	}
 
 	@GetMapping("/owners/{ownerId}/edit")
