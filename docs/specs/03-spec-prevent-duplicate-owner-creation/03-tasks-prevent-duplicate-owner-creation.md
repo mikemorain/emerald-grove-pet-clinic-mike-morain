@@ -45,7 +45,7 @@
 - [x] 2.1 Add `Optional<Owner> findByFirstNameAndLastNameAndTelephone(String firstName, String lastName, String telephone);` to `OwnerRepository.java` with a Javadoc comment explaining its purpose.
 - [x] 2.2 Run `./mvnw test -Dtest=OwnerControllerTests` and confirm the new duplicate test still fails on the assertion (not compilation) — the stub compiles but the controller has not yet implemented the guard.
 
-### [ ] 3.0 Implement duplicate guard in OwnerController (GREEN phase — controller layer)
+### [x] 3.0 Implement duplicate guard in OwnerController (GREEN phase — controller layer)
 
 #### 3.0 Proof Artifact(s)
 
@@ -53,9 +53,9 @@
 
 #### 3.0 Tasks
 
-- [ ] 3.1 In `OwnerController.processCreationForm`, after the `result.hasErrors()` check, call `owners.findByFirstNameAndLastNameAndTelephone(owner.getFirstName(), owner.getLastName(), owner.getTelephone())`.
-- [ ] 3.2 If a matching owner is found, call `result.reject("duplicate", "An owner with this name and telephone number already exists.")` and return `VIEWS_OWNER_CREATE_OR_UPDATE_FORM` without calling `owners.save`.
-- [ ] 3.3 Run `./mvnw test -Dtest=OwnerControllerTests` and confirm all tests pass (GREEN phase achieved).
+- [x] 3.1 In `OwnerController.processCreationForm`, after the `result.hasErrors()` check, call `owners.findByFirstNameAndLastNameAndTelephone(owner.getFirstName(), owner.getLastName(), owner.getTelephone())`.
+- [x] 3.2 If a matching owner is found, call `result.reject("duplicate", "An owner with this name and telephone number already exists.")` and return `VIEWS_OWNER_CREATE_OR_UPDATE_FORM` without calling `owners.save`.
+- [x] 3.3 Run `./mvnw test -Dtest=OwnerControllerTests` and confirm all tests pass (GREEN phase achieved).
 
 ### [ ] 4.0 Display global error message in the create-owner form template
 
