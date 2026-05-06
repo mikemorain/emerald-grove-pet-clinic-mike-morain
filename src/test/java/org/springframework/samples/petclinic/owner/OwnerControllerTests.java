@@ -99,6 +99,7 @@ class OwnerControllerTests {
 		visit.setDate(LocalDate.now());
 		george.getPet("Max").getVisits().add(visit);
 
+		given(this.owners.findByFirstNameAndLastNameAndTelephone(any(), any(), any())).willReturn(Optional.empty());
 	}
 
 	@Test
@@ -118,6 +119,22 @@ class OwnerControllerTests {
 				.param("city", "London")
 				.param("telephone", "1316761638"))
 			.andExpect(status().is3xxRedirection());
+	}
+
+	@Test
+	void testProcessCreationFormDuplicateOwner() throws Exception {
+		given(this.owners.findByFirstNameAndLastNameAndTelephone("Joe", "Bloggs", "1316761638"))
+			.willReturn(Optional.of(george()));
+
+		mockMvc
+			.perform(post("/owners/new").param("firstName", "Joe")
+				.param("lastName", "Bloggs")
+				.param("address", "123 Caramel Street")
+				.param("city", "London")
+				.param("telephone", "1316761638"))
+			.andExpect(status().isOk())
+			.andExpect(model().attributeHasErrors("owner"))
+			.andExpect(view().name("owners/createOrUpdateOwnerForm"));
 	}
 
 	@Test

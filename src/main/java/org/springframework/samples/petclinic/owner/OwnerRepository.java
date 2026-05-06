@@ -59,4 +59,15 @@ public interface OwnerRepository extends JpaRepository<Owner, Integer> {
 	 */
 	Optional<Owner> findById(Integer id);
 
+	/**
+	 * Check for an existing {@link Owner} with the same first name, last name, and
+	 * telephone number. Used to prevent duplicate owner records during creation.
+	 * @param firstName the first name to match
+	 * @param lastName the last name to match
+	 * @param telephone the telephone number to match
+	 * @return an {@link Optional} containing the matching {@link Owner} if one exists, or
+	 * an empty {@link Optional} if no duplicate is found.
+	 */
+	Optional<Owner> findByFirstNameAndLastNameAndTelephone(String firstName, String lastName, String telephone);
+
 }

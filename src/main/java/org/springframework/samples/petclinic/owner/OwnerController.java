@@ -81,6 +81,14 @@ class OwnerController {
 			return VIEWS_OWNER_CREATE_OR_UPDATE_FORM;
 		}
 
+		boolean duplicate = this.owners
+			.findByFirstNameAndLastNameAndTelephone(owner.getFirstName(), owner.getLastName(), owner.getTelephone())
+			.isPresent();
+		if (duplicate) {
+			result.reject("duplicate", "An owner with this name and telephone number already exists.");
+			return VIEWS_OWNER_CREATE_OR_UPDATE_FORM;
+		}
+
 		this.owners.save(owner);
 		redirectAttributes.addFlashAttribute("message", "New Owner Created");
 		return "redirect:/owners/" + owner.getId();
