@@ -57,7 +57,7 @@
 - [x] 3.2 If a matching owner is found, call `result.reject("duplicate", "An owner with this name and telephone number already exists.")` and return `VIEWS_OWNER_CREATE_OR_UPDATE_FORM` without calling `owners.save`.
 - [x] 3.3 Run `./mvnw test -Dtest=OwnerControllerTests` and confirm all tests pass (GREEN phase achieved).
 
-### [ ] 4.0 Display global error message in the create-owner form template
+### [x] 4.0 Display global error message in the create-owner form template
 
 #### 4.0 Proof Artifact(s)
 
@@ -66,8 +66,8 @@
 
 #### 4.0 Tasks
 
-- [ ] 4.1 In `createOrUpdateOwnerForm.html`, add a global-error display block (e.g., `<div th:if="${#fields.hasGlobalErrors()}">` ... `<p th:each="err : ${#fields.globalErrors()}" th:text="${err}">` ...) directly above the form fields so duplicate errors are visible to users.
-- [ ] 4.2 Run `./mvnw test` (full suite) to confirm no regressions.
+- [x] 4.1 In `createOrUpdateOwnerForm.html`, add a global-error display block (e.g., `<div th:if="${#fields.hasGlobalErrors()}">` ... `<p th:each="err : ${#fields.globalErrors()}" th:text="${err}">` ...) directly above the form fields so duplicate errors are visible to users.
+- [x] 4.2 Run `./mvnw test` (full suite) to confirm no regressions.
 
 ### [ ] 5.0 Write and pass Playwright E2E test for duplicate owner submission
 
