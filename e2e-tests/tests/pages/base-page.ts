@@ -27,6 +27,10 @@ export abstract class BasePage {
     await this.navLink(/Veterinarians/i).click();
   }
 
+  languageSelector(): Locator {
+    return this.page.locator('nav.navbar').getByTestId('language-selector');
+  }
+
   async screenshot(path: string): Promise<void> {
     await this.page.screenshot({ path, fullPage: true });
   }
