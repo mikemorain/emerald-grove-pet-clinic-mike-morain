@@ -19,7 +19,9 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
@@ -47,12 +49,32 @@ public interface VetRepository extends Repository<Vet, Integer> {
 
 	/**
 	 * Retrieve all <code>Vet</code>s from data store in Pages
-	 * @param pageable
-	 * @return
-	 * @throws DataAccessException
+	 * @param pageable pagination parameters
+	 * @return a paginated list of all {@link Vet}s
+	 * @throws DataAccessException if data access fails
 	 */
 	@Transactional(readOnly = true)
 	@Cacheable("vets")
 	Page<Vet> findAll(Pageable pageable) throws DataAccessException;
+
+	/**
+	 * Retrieve a paginated list of <code>Vet</code>s whose specialties include the given
+	 * specialty name (case-insensitive match).
+	 * @param specialtyName the specialty name to filter by (e.g. "radiology")
+	 * @param pageable pagination parameters
+	 * @return a paginated list of matching {@link Vet}s
+	 */
+	@Transactional(readOnly = true)
+	@Query("SELECT DISTINCT v FROM Vet v JOIN v.specialties s WHERE LOWER(s.name) = LOWER(:specialtyName)")
+	Page<Vet> findBySpecialtyName(@Param("specialtyName") String specialtyName, Pageable pageable);
+
+	/**
+	 * Retrieve a paginated list of <code>Vet</code>s who have no assigned specialties.
+	 * @param pageable pagination parameters
+	 * @return a paginated list of {@link Vet}s with no specialties
+	 */
+	@Transactional(readOnly = true)
+	@Query("SELECT v FROM Vet v WHERE v.specialties IS EMPTY")
+	Page<Vet> findWithNoSpecialties(Pageable pageable);
 
 }
